@@ -38,28 +38,28 @@ import javafx.scene.input.MouseEvent;
  * 🏬 (Department Store): \uD83C\uDFEC
  *
  * eg Button btnSearch = new Button("\uD83D\uDD0D");
- *    Button btnSearch = new Button("🔍");
- *    case "\uD83D\uDD0D",
- *    case "🔍"
+ * Button btnSearch = new Button("🔍");
+ * case "\uD83D\uDD0D",
+ * case "🔍"
  */
 
 /**
  * The Warehouse interface (WarehouseView) contains two main pages:
  * a divider line is between the two pages
  * 1. Search Page:
- *    - The key data model for the search page is an observable product list.
- *    - This list is updated by the model when searching the database.
- *    - A ListView observes the product list. Whenever the list changes,
- *      the ListView automatically updates itself based on the specified cell factory.
+ * - The key data model for the search page is an observable product list.
+ * - This list is updated by the model when searching the database.
+ * - A ListView observes the product list. Whenever the list changes,
+ * the ListView automatically updates itself based on the specified cell factory.
  *
  * 2. Product Form Page:
- *    - The form page contains a ComboBox for selecting between two actions:
- *      * Editing an existing product
- *      * Adding a new product to stock
- *    - Based on the ComboBox selection, one of two VBoxes will be shown:
- *      * EditProductVBox (for editing existing products), referred to as **EditChild** in the code
- *      * NewProductVBox (for adding new products), referred to as **NewProChild** in the code
- *    - Only one VBox (EditChild or NewProChild) is active and visible at a time, depending on the selected action.
+ * - The form page contains a ComboBox for selecting between two actions:
+ * * Editing an existing product
+ * * Adding a new product to stock
+ * - Based on the ComboBox selection, one of two VBoxes will be shown:
+ * * EditProductVBox (for editing existing products), referred to as **EditChild** in the code
+ * * NewProductVBox (for adding new products), referred to as **NewProChild** in the code
+ * - Only one VBox (EditChild or NewProChild) is active and visible at a time, depending on the selected action.
  */
 
 public class WarehouseView  {
@@ -67,12 +67,19 @@ public class WarehouseView  {
     private final int HEIGHT = UIStyle.warehouseWinHeight;
     private final int COLUMN_WIDTH = WIDTH / 2 - 10;
 
+
+    private String[] colors = {"#70303e", "#2a5052", "#312a70"};
+    private int currentColorIndex = 0;
+
+    private Scene scene;
     public WarehouseController controller;
     private Stage viewWindow;
-    /** A reference to the main window that is used to get its bounds (position and size).
-     * This allows us to position other windows (like the History window or alert) relative to the Warehouse window.
-     * It helps in keeping the UI layout consistent by placing new windows near the Warehouse window.
-     */
+
+
+    private VBox vbSearchPage;
+    private VBox vbProductFormPage;
+    private HBox hbRoot;
+
 
     //some elements in searchPage
     TextField tfSearchKeyword; //user typing in it
@@ -85,16 +92,6 @@ public class WarehouseView  {
     private VBox vbEditProduct; //the seceond child
     private VBox vbNewProduct; //another second child
     String theProFormMode ="EDIT";
-    /** productFormPage has two children at a time,
-     * 1. cbProductFormMode: A ComboBox that holds two action types for the product form:
-     *    - "EDIT": For editing an existing product
-     *    - "NEW": For adding a new product to stock
-     * The action mode (either "EDIT" or "NEW") is stored in the 'theProFormMode' variable to keep track of the current mode.
-     *
-     * The following two second childeren swap based on the selected value of the ComboBox:
-     * 2. vbEditProduct: contains the UI elements for editing an existing product (visible when "EDIT" is selected)
-     * 2. vbNewProduct: contains the UI elements for adding a new product to stock (visible when "NEW" is selected)
-     */
 
     //some elements in vbEditProduct, we need to getValue from them and setValue for them
     private TextField tfIdEdit;
@@ -105,21 +102,10 @@ public class WarehouseView  {
     private ImageView ivProEdit;
     String userSelectedImageUriEdit;
     boolean isUserSelectedImageEdit = false;
-    /** userSelectedImageUriEdit: URI of the image selected by the user during editing.
-     * This value is retrieved from the image chooser when the user selects or changes the image for an existing product.
-     *
-     * isUserSelectedImageEdit: A flag indicating if the user has selected a new image for editing an existing product.
-     * This helps the model determine if the old image should be deleted and the new image copied to the destination folder.
-     */
     private Button btnAdd;
     private Button btnSub;
     private Button btnCancelEdit;
     private Button btnSubmitEdit;
-    /** Normally, buttons are not kept as instance variables. However, in this case,
-     * btnAdd, btnSub, btnCancelEdit, and btnSubmitEdit:
-     * They are kept as instance variables to manage their states (enabled/disabled) when necessary,
-     * eg. when the Cancel or Submit buttons are clicked, to prevent unintended interactions.
-     */
 
     //some elements in vbNewProduct,we need to getValue from them and setValue for them
     TextField tfIdNewPro;
@@ -128,11 +114,11 @@ public class WarehouseView  {
     TextArea taDescriptionNewPro;
     private ImageView ivProNewPro;
     String imageUriNewPro; //user slected image Uri
-    // URI of the image selected by the user for a new product. This value is retrieved from the image chooser.
+
 
     public void start(Stage window) {
-        VBox vbSearchPage = createSearchPage();
-        VBox vbProductFormPage = createProductFormPage();
+        vbSearchPage = createSearchPage();
+        vbProductFormPage = createProductFormPage();
 
         // Divider line between SearchPage and ProductFormPage
         Line line = new Line(0, 0, 0, HEIGHT);
@@ -143,16 +129,15 @@ public class WarehouseView  {
         lineContainer.setAlignment(Pos.CENTER);
 
         //top level layout manager
-        HBox hbRoot = new HBox(15, vbSearchPage, lineContainer, vbProductFormPage);
+        hbRoot = new HBox(15, vbSearchPage, lineContainer, vbProductFormPage);
         hbRoot.setStyle(UIStyle.rootStyleWarehouse);
 
         Scene scene = new Scene(hbRoot, WIDTH, HEIGHT);
         window.setScene(scene);
         window.setTitle("Search_Page  🛒🛒HappyShop_Warehouse🛒🛒  ProductForm_Page(Edit & AddNew Product)");
-        WinPosManager.registerWindow(window,WIDTH,HEIGHT); // Registers the window with WinPosManager to
-        // dynamically position itself based on its size, and any already displayed windows.
+        WinPosManager.registerWindow(window,WIDTH,HEIGHT);
         window.show();
-        viewWindow = window; // Sets the global viewWindow reference to this window for future reference and management.
+        viewWindow = window;
     }
 
     private VBox createSearchPage() {
@@ -163,7 +148,7 @@ public class WarehouseView  {
         tfSearchKeyword.setStyle(UIStyle.textFiledStyle);
         tfSearchKeyword.setOnAction(actionEvent -> {
             try {
-                controller.process("🔍");  //pressing enter can also do search
+                controller.process("🔍");
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             } catch (IOException e) {
@@ -171,7 +156,6 @@ public class WarehouseView  {
             }
         });
         Button btnSearch = new Button("🔍");
-        //Button btnSearch = new Button("\uD83D\uDD0D"); // Unicode for 🔍
         btnSearch.setOnAction(this::buttonClick);
         btnSearch.setStyle(UIStyle.buttonStyle);
         HBox hbSearch = new HBox(10, tfSearchKeyword, btnSearch);
@@ -187,28 +171,27 @@ public class WarehouseView  {
         btnDelete.setStyle(UIStyle.grayFillBtnStyle);
         btnDelete.setOnAction(this::buttonClick);
 
-        HBox hbLaBtns = new HBox(10, laSearchSummary, btnEdit,btnDelete);
+
+
+        HBox hbLaBtns = new HBox(10, laSearchSummary, btnEdit,btnDelete); // 移除 btnColorChange
         hbLaBtns.setAlignment(Pos.CENTER);
-        hbLaBtns.setPadding(new Insets(5)); //setPadding only works on Layout manager
-        //hbLaBtns.setStyle("-fx-padding: 5px;"); //setStyle works on any Node (eg. layout manager, controls)
+        hbLaBtns.setPadding(new Insets(5));
+
+
+        Button btnColorChange = new Button("Change color");
+        btnColorChange.setStyle(UIStyle.buttonStyle);
+        btnColorChange.setOnAction(this::buttonClick);
+
 
         // data, an observable ArrayList, observed by obrLvProducts
         obeProductList = FXCollections.observableArrayList();
-        obrLvProducts = new ListView<>(obeProductList);//ListView proListView observes proList
+        obrLvProducts = new ListView<>(obeProductList);
         obrLvProducts.setPrefHeight(HEIGHT - 100);
         obrLvProducts.setFixedCellSize(50);
         obrLvProducts.setStyle(UIStyle.listViewStyle);
 
-        VBox vbSearchResult = new VBox(5,hbLaBtns, obrLvProducts);
 
-        /**
-         * When is setCellFactory() Needed?
-         * If you want to customize each row’s content (e.g.,images, buttons, labels, etc.).
-         * If you need special formatting (like colors or borders).
-         *
-         * When is setCellFactory() NOT Needed?
-         * Each row is just plain text without images or formatting.
-         */
+        VBox vbSearchResult = new VBox(5,hbLaBtns, obrLvProducts, btnColorChange);
         obrLvProducts.setCellFactory(param -> new ListCell<Product>() {
             @Override
             protected void updateItem(Product product, boolean empty) {
@@ -218,23 +201,21 @@ public class WarehouseView  {
                     setGraphic(null);
                     System.out.println("setCellFactory - empty item");
                 } else {
-                    String imageName = product.getProductImageName(); // Get image name (e.g. "0001.jpg")
+                    String imageName = product.getProductImageName();
                     String relativeImageUrl = StorageLocation.imageFolder + imageName;
-                    // Get the full absolute path to the image
                     Path imageFullPath = Paths.get(relativeImageUrl).toAbsolutePath();
-                    String imageFullUri = imageFullPath.toUri().toString();// Build the full image Uri
+                    String imageFullUri = imageFullPath.toUri().toString();
 
                     ImageView ivPro;
                     try {
-                        ivPro = new ImageView(new Image(imageFullUri, 50,45, true,true)); // Attempt to load the product image
+                        ivPro = new ImageView(new Image(imageFullUri, 50,45, true,true));
                     } catch (Exception e) {
-                        // If loading fails, use a default image directly from the resources folder
-                        ivPro = new ImageView(new Image("imageHolder.jpg",50,45,true,true)); // Directly load from resources
+                        ivPro = new ImageView(new Image("imageHolder.jpg",50,45,true,true));
                     }
 
-                    Label laProToString = new Label(product.toString()); // Create a label for product details
-                    HBox hbox = new HBox(10, ivPro, laProToString); // Put ImageView and label in a horizontal layout
-                    setGraphic(hbox);  // Set the whole row content
+                    Label laProToString = new Label(product.toString());
+                    HBox hbox = new HBox(10, ivPro, laProToString);
+                    setGraphic(hbox);
                 }
             }
         });
@@ -245,12 +226,6 @@ public class WarehouseView  {
         vbSearchPage.setAlignment(Pos.TOP_CENTER);
 
         return vbSearchPage;
-
-        /** NOTE for make image
-         * user selected image at runtime, like with a FileChooser, you cannot use getResource().
-         * getResource() is only for static files already bundled inside app.
-         * User-selected files are real files on the computer, not inside the app resources.
-         */
     }
 
     private VBox createProductFormPage() {
@@ -374,7 +349,6 @@ public class WarehouseView  {
         // HBox for OK & Cancel Buttons
         HBox hbOkCancelBtns = new HBox(15, btnCancelEdit, btnSubmitEdit);
         hbOkCancelBtns.setAlignment(Pos.CENTER);
-        //hbOkCancelBtns.setPadding(new Insets(5));
 
         // Main Layout
         VBox vbEditStockChild = new VBox(10, hbIdPriceImage, hbStock, vbDescription, hbOkCancelBtns);
@@ -447,7 +421,6 @@ public class WarehouseView  {
         // HBox for OK & clear Buttons
         HBox hbOkCancelBtns = new HBox(15, btnClear, btnAddNewPro);
         hbOkCancelBtns.setAlignment(Pos.CENTER);
-        //hbOkCancelBtns.setPadding(new Insets(5));
 
         // Main Layout
         VBox vbAddNewProductToStockChild = new VBox(10, hbIdPriceStockImage, vbDescription, hbOkCancelBtns);
@@ -472,6 +445,12 @@ public class WarehouseView  {
         Button btn= (Button)event.getSource();
         String action = btn.getText();
 
+        //
+        if(action.equals("Change color")) {
+            changeBackgroundColor();
+            return;
+        }
+
         //only when user click btnEidt and a product was selected, enable editable field of editChild
         if(action.equals("Edit") && obrLvProducts.getSelectionModel().getSelectedItem()!=null) {
             disableEditProductChild(false); //a product was selected, enable editChild
@@ -487,11 +466,48 @@ public class WarehouseView  {
 
     }
 
+    //
+    private void changeBackgroundColor() {
+        //
+        currentColorIndex = (currentColorIndex + 1) % colors.length;
+        String newColor = colors[currentColorIndex];
+        String baseStyle = "-fx-background-color: " + newColor + ";";
+
+        //
+        hbRoot.setStyle(baseStyle);
+
+        //
+
+        //
+
+        //
+        vbSearchPage.setStyle(baseStyle);
+
+        //
+
+        //
+        vbProductFormPage.setStyle(baseStyle);
+
+        //
+        //
+        vbEditProduct.setStyle(baseStyle + "-fx-padding: 15px; -fx-border-color: #333; -fx-border-width: 1;");
+        vbNewProduct.setStyle(baseStyle + "-fx-padding: 15px; -fx-border-color: #333; -fx-border-width: 1;");
+
+        //
+        try {
+            Line line = (Line) ((VBox) hbRoot.getChildren().get(1)).getChildren().get(0);
+            line.setStroke(Color.web(newColor).invert());
+        } catch (Exception e) {
+            // ignore if line not found
+        }
+    }
+
+
     private void imageChooser(MouseEvent event) {
         FileChooser fileChooser = new FileChooser();
         fileChooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Images", "*.png", "*.jpg", "*.jpeg"));
         File file = fileChooser.showOpenDialog(null); //return absolute fullpath of the user selected file
-                                                              //eg C:/Users/John/Pictures/sample.jpg
+        //eg C:/Users/John/Pictures/sample.jpg
         if (file != null) {
 
             if (theProFormMode.equals("EDIT")) {
@@ -556,45 +572,19 @@ public class WarehouseView  {
     }
 
     void resetNewProChild() {
-       tfIdNewPro.setText("");
-       tfPriceNewPro.setText("");
-       tfStockNewPro.setText("");
-       taDescriptionNewPro.setText("");
-       ivProNewPro.setImage(new Image("WarehouseImageHolder.jpg"));
-       imageUriNewPro = null; //clear the selcted image
-       System.out.println("resetNewProChild in view called");
+        tfIdNewPro.setText("");
+        tfPriceNewPro.setText("");
+        tfStockNewPro.setText("");
+        taDescriptionNewPro.setText("");
+        ivProNewPro.setImage(new Image("WarehouseImageHolder.jpg"));
+        imageUriNewPro = null; //clear the selcted image
+        System.out.println("resetNewProChild in view called");
     }
 
     WindowBounds getWindowBounds() {
         return new WindowBounds(viewWindow.getX(),
-                                viewWindow.getY(),
-                                viewWindow.getWidth(),
-                                viewWindow.getHeight());
+                viewWindow.getY(),
+                viewWindow.getWidth(),
+                viewWindow.getHeight());
     }
-
-    //   //another way to reset the editChild and NewProChild
-//   // remove the current one then recreate them and add them back
-//    //not use it in this version
-//    public void resetManageStockChild() {
-//        vbManagePage.getChildren().remove(1); // Remove the second child (editChild or addNewProChild)
-//
-//        //Decide which child to recreate and add back
-//        if (theManageType.equals("edit")) {
-//            vbEditProChild = editStockChild(); // Recreate the child
-//            vbManagePage.getChildren().add(vbEditProChild);
-//            proListView.requestFocus();
-//            imageSelectedEdit = false;//reset to false if the user canged image in previous editing
-//        }
-//        if (theManageType.equals("addNew")) {
-//            vbAddProChild = addNewProductToStockChild();  // Recreate the child
-//            vbManagePage.getChildren().add(vbAddProChild);
-//            tfIdNewPro.requestFocus();
-//            imageSelectedNewPro = false;
-//        }
-//    }
-
-//
-
 }
-
-

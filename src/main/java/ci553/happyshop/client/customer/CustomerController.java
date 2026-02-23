@@ -24,6 +24,7 @@ public class CustomerController {
                 cusModel.closeReceipt();
                 break;
         }
+
     }
 
 }

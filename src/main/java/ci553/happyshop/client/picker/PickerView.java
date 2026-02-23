@@ -6,6 +6,7 @@ import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
@@ -29,6 +30,8 @@ public class PickerView  {
     private final int WIDTH = UIStyle.pickerWinWidth;
     private final int HEIGHT = UIStyle.pickerWinHeight;
 
+    private String[] colors = {"#70303e", "#2a5052", "#312a70"};
+    private int currentColorIndex = 0;
     private Scene scene;
     private VBox vbOrderMapRoot;
     private VBox vbOrderDetailRoot;
@@ -72,6 +75,13 @@ public class PickerView  {
         btnProgressing.setOnAction(this::buttonClicked);
         btnProgressing.setStyle(UIStyle.buttonStyle);
 
+        Button btnColorChange = new Button("Change color");
+        btnColorChange.setOnAction(this::buttonClicked);
+        btnColorChange.setStyle(UIStyle.buttonStyle);
+
+        HBox hbButtons = new HBox(20, btnProgressing, btnColorChange);
+        hbButtons.setAlignment(Pos.CENTER);
+
         VBox vbOrdersListRoot = new VBox(15, laOrderMapRootTitle, taOrderMap, btnProgressing);
         vbOrdersListRoot.setAlignment(Pos.TOP_CENTER);
         vbOrdersListRoot.setStyle(UIStyle.rootStyleYellow);
@@ -91,14 +101,28 @@ public class PickerView  {
         Button btnCollected = new Button("Customer Collected");
         btnCollected.setOnAction(this::buttonClicked);
         btnCollected.setStyle(UIStyle.buttonStyle);
+        Button btnColorChange = new Button("Change color");
+        btnColorChange.setOnAction(this::buttonClicked);
+        btnColorChange.setStyle(UIStyle.buttonStyle);
 
-        VBox vbOrderDetailsRoot = new VBox(15, laDetailRootTitle, taOrderDetail, btnCollected);
+        HBox hbButtons = new HBox(20, btnCollected, btnColorChange);
+        hbButtons.setAlignment(Pos.CENTER);
+
+        VBox vbOrderDetailsRoot = new VBox(15, laDetailRootTitle, taOrderDetail, hbButtons);
         vbOrderDetailsRoot.setAlignment(Pos.TOP_CENTER);
         vbOrderDetailsRoot.setStyle(UIStyle.rootStyleBlue);
-
         return vbOrderDetailsRoot;
     }
 
+    private void changeBackgroundColor() {
+
+        currentColorIndex = (currentColorIndex + 1) % colors.length;
+        String newColor = colors[currentColorIndex];
+        String newStyle = "-fx-background-color: " + newColor + ";";
+
+        vbOrderMapRoot.setStyle(newStyle);
+        vbOrderDetailRoot.setStyle(newStyle);
+    }
     private void buttonClicked(ActionEvent event) {
         Button button = (Button) event.getSource();
         String btnText = button.getText();
@@ -113,6 +137,9 @@ public class PickerView  {
                 case "Customer Collected":
                     pickerController.doCollected();
                     scene.setRoot(vbOrderMapRoot); // switch back to orderMapRoot
+                    break;
+                case "Change color":
+                    changeBackgroundColor();
                     break;
             }
         } catch (IOException e) {
